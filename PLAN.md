@@ -53,7 +53,7 @@ Stack: Python, AWS S3 + IAM (free tier), Snowflake (trial), dbt Core, GitHub Act
       source freshness, quarantine table with a reason column.
 - [x] **Phase 5 - Automation & CI:** GitHub Actions - sqlfluff + `dbt build` on PRs;
       scheduled daily replay + build.
-- [ ] **Phase 6 - Documentation:** README + diagram, dbt docs on GitHub Pages,
+- [x] **Phase 6 - Documentation:** README + diagram, dbt docs on GitHub Pages,
       `RUNBOOK.md`, `INCIDENTS.md`.
 - [ ] *Stretch:* Snowpipe, Terraform for S3/IAM, small Streamlit dashboard.
 

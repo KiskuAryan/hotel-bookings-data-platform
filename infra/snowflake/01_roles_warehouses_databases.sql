@@ -5,7 +5,7 @@
    Design: one role per workload, least privilege.
      LOADER      - lands raw data. Owns everything in RAW. Cannot see ANALYTICS.
      TRANSFORMER - dbt. Reads RAW, builds and owns schemas in ANALYTICS.
-     REPORTER    - read-only access to ANALYTICS (dashboards, analysts).
+     REPORTER    - read-only access to ANALYTICS.MARTS (dashboards, analysts).
    All three roll up to SYSADMIN so admins can manage what they create.
    ============================================================================= */
 
@@ -16,7 +16,7 @@ USE ROLE USERADMIN;
 
 CREATE ROLE IF NOT EXISTS LOADER      COMMENT = 'Loads raw data from S3 into the RAW database';
 CREATE ROLE IF NOT EXISTS TRANSFORMER COMMENT = 'dbt: reads RAW, builds ANALYTICS';
-CREATE ROLE IF NOT EXISTS REPORTER    COMMENT = 'Read-only access to ANALYTICS';
+CREATE ROLE IF NOT EXISTS REPORTER    COMMENT = 'Read-only access to ANALYTICS.MARTS';
 
 USE ROLE SECURITYADMIN;
 
@@ -109,14 +109,11 @@ GRANT SELECT ON FUTURE TABLES IN DATABASE RAW TO ROLE TRANSFORMER;
 USE ROLE SYSADMIN;
 GRANT USAGE, CREATE SCHEMA ON DATABASE ANALYTICS TO ROLE TRANSFORMER;
 
--- REPORTER: read-only on ANALYTICS. Will be narrowed to the MARTS schema via
--- dbt's `grants` config in Phase 3, once dbt creates the schemas.
+-- REPORTER: read-only on the prod marts, nothing else. Only database USAGE here; dbt grants
+-- SELECT on each mart (`grants` config) and USAGE on schema MARTS (on-run-end hook).
+-- No database-wide future grants: they would expose staging, audit, test failures and
+-- every dev/CI schema too (see INCIDENTS.md).
 GRANT USAGE ON DATABASE ANALYTICS TO ROLE REPORTER;
-
-USE ROLE SECURITYADMIN;
-GRANT USAGE  ON FUTURE SCHEMAS IN DATABASE ANALYTICS TO ROLE REPORTER;
-GRANT SELECT ON FUTURE TABLES  IN DATABASE ANALYTICS TO ROLE REPORTER;
-GRANT SELECT ON FUTURE VIEWS   IN DATABASE ANALYTICS TO ROLE REPORTER;
 
 -- -----------------------------------------------------------------------------
 -- 5. Quick check
