@@ -1,0 +1,21 @@
+# Data files are never committed: they are reproducible from the scripts
+data/
+landing/
+.state/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets
+.env
+*.pem
+profiles.yml
+
+# dbt
+target/
+dbt_packages/
+logs/
+
+.DS_Store
