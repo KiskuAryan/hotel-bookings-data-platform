@@ -7,12 +7,14 @@ with loaded as (
     from {{ source('ops', 'pipeline_runs') }}
     where pipeline = 'bookings' and status = 'success'
 ),
+
 expected as (
     select date_day as day
     from {{ ref('dim_date') }}
-    where date_day between (select min(day) from loaded) and (select max(day) from loaded)
+    where date_day between (select min(l.day) from loaded as l) and (select max(l.day) from loaded as l)
 )
+
 select expected.day as missing_day
 from expected
-left join loaded on loaded.day = expected.day
+left join loaded on expected.day = loaded.day
 where loaded.day is null
