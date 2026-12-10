@@ -3,66 +3,94 @@
 A small, production-style data pipeline on **Snowflake + dbt + AWS S3**, using real hotel
 booking data and daily exchange rates to report revenue in THB and USD.
 
-> Status: **Phase 1 complete** (Snowflake + AWS set up, S3 → Snowflake read verified). See [PLAN.md](PLAN.md) and [infra/README.md](infra/README.md).
+> Status: **Phase 2 complete** (automated S3 → Snowflake loading with run logging). See [PLAN.md](PLAN.md).
+
+## How data flows today
+
+```
+hotel_bookings.csv ──► replay (1 arrival day) ──► header check ──► S3 bookings/arrival_date=D/
+Frankfurter API ─────► validate response ───────────────────────► S3 fx_rates/
+                                                                       │
+                       BEGIN; DELETE rows from this file; COPY INTO; row-count check; COMMIT
+                                                                       ▼
+                       Snowflake RAW.BOOKINGS.HOTEL_BOOKINGS / RAW.FX.EUR_RATES
+                       every run logged in RAW.OPS.PIPELINE_RUNS (running → success | failed)
+```
 
 ## Repository layout
 
 ```
 ingestion/
-  replay_bookings.py     # replays the static CSV as one daily extract per arrival date
+  pipeline.py            # the loader: S3 upload, idempotent COPY INTO, run log
+  replay_bookings.py     # cuts the static CSV into one daily extract per arrival date
   fetch_fx_rates.py      # pulls EUR->THB/USD rates from the Frankfurter API (raw JSON)
 exploration/
   profile_bookings.py    # profiles the raw CSV -> docs/data_profile.md
 docs/
   data_profile.md            # generated profile of the raw data
   data_quality_findings.md   # every issue found, and how/where it is handled
-infra/                   # Phase 1: Snowflake SQL, AWS IAM policies, setup guide
+infra/                   # Snowflake SQL, AWS IAM policies, setup guide (Phase 1)
+ops/monitoring.sql       # pipeline health checks: failures, gaps, reconciliation, volume
 INCIDENTS.md             # real problems hit while building, and their fixes
 ```
 
 ## Getting started
 
-Requires Python 3.10+. Phase 0 uses only the standard library.
+Requires Python 3.10+, a Snowflake account and an S3 bucket set up per [infra/README.md](infra/README.md).
 
-1. Get the dataset (Hotel Booking Demand, Antonio, Almeida & Nunes, 2019):
-
-   ```bash
-   curl -fsSL -o data/raw/hotel_bookings.csv https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/hotels.csv
-   ```
-
-2. Profile it:
-
-   ```bash
-   python3 exploration/profile_bookings.py
-   ```
-
-3. Land FX rates for the dataset's date range:
-
-   ```bash
-   python3 ingestion/fetch_fx_rates.py --start 2015-07-01 --end 2017-08-31
-   ```
-
-4. Replay bookings as a daily feed:
-
-   ```bash
-   python3 ingestion/replay_bookings.py --next                               # next day
-   python3 ingestion/replay_bookings.py --start 2015-07-01 --end 2015-07-31  # backfill
-   ```
-
-Output goes to `landing/`, laid out exactly as it will be in S3:
-
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
-landing/bookings/arrival_date=YYYY-MM-DD/bookings_YYYY-MM-DD.csv
-landing/fx_rates/eur_rates_<start>_<end>.json
+
+```bash
+cp .env.example .env      # then fill in your bucket and Snowflake connection name
+```
+
+Get the dataset (Hotel Booking Demand, Antonio, Almeida & Nunes, 2019):
+
+```bash
+curl -fsSL -o data/raw/hotel_bookings.csv https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/hotels.csv
+```
+
+### Run the pipeline
+
+```bash
+.venv/bin/python ingestion/pipeline.py fx --start 2015-07-01 --end 2017-08-31
+```
+
+```bash
+.venv/bin/python ingestion/pipeline.py bookings --next          # day after the last successful load
+```
+
+```bash
+.venv/bin/python ingestion/pipeline.py bookings --date 2015-07-01   # (re)load one day
+```
+
+```bash
+.venv/bin/python ingestion/pipeline.py bookings --start 2015-07-01 --end 2015-07-31 --continue-on-error
+```
+
+The exit code is non-zero if any day failed, so a scheduler can alert on it.
+
+### Explore without Snowflake
+
+```bash
+python3 exploration/profile_bookings.py                              # data profile
+python3 ingestion/replay_bookings.py --start 2015-07-01 --end 2015-07-07   # local daily files only
 ```
 
 ## Key design decisions
 
-- **Raw stays raw.** Ingestion copies source data unchanged; all cleaning happens in dbt,
-  where it is visible and tested.
-- **Idempotent landing.** The same date always maps to the same file path, so re-running
-  never creates duplicates.
-- **Empty days still produce a file** (header only), so "no bookings" can be told apart
-  from "the extract didn't run".
+- **Raw stays raw.** Source data is loaded unchanged (all columns as text, plus file name,
+  row number and load time). Cleaning happens in dbt, where it is visible and tested.
+- **Idempotent loads.** Each run deletes the rows previously loaded from the same file and
+  re-copies it in one transaction. Re-running a day replaces it, never duplicates it, and a
+  failed run leaves the table as it was.
+- **Reconciliation.** Rows loaded must equal rows in the file, or the run is rolled back.
+- **Schema contract.** The file header must match the expected 32 columns before loading
+  (Snowflake doesn't enforce this for COPY with a SELECT; see INCIDENTS.md).
+- **State in the warehouse.** `--next` reads the last successful day from `PIPELINE_RUNS`,
+  so the job is stateless and can run anywhere (CI in Phase 5).
+- **Least privilege.** The loader runs as role `LOADER`, which can only touch `RAW`.
 - **Replay by arrival date.** The source has no ingestion timestamp, so each arrival date
   is treated as one daily extract (like a daily check-in feed).

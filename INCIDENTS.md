@@ -55,6 +55,20 @@ Each entry: what broke, how it was noticed, root cause, fix, and what would prev
 - **Prevention:** Check account-level guardrails (SCPs/RCPs) before designing cross-account
   access.
 
+### 2026-12-10 - A file with an extra column loaded without any error
+- **Symptom:** A deliberate failure test (a bookings file with a 33rd column, simulating an
+  upstream schema change) loaded successfully instead of failing.
+- **How it was detected:** Failure-path testing of the pipeline before relying on it.
+- **Root cause:** The file format sets `ERROR_ON_COLUMN_COUNT_MISMATCH = TRUE`, but that
+  option only applies to a plain `COPY`. Our `COPY` uses a `SELECT $1..$32` (to add load
+  metadata), and in that mode Snowflake silently ignores extra columns. An inserted column
+  would have shifted every later value into the wrong column, with no error.
+- **Fix:** The pipeline checks the file's header against an explicit column contract
+  (`EXPECTED_BOOKING_COLUMNS`) before uploading, and fails the run with the added/missing
+  columns named. Corrected the misleading comment in `02_raw_tables.sql`.
+- **Prevention:** Test failure paths deliberately; don't assume a setting does what its
+  name says in every mode.
+
 ## Template
 
 ### YYYY-MM-DD - Short title

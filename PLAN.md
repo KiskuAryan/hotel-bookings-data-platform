@@ -44,7 +44,7 @@ Stack: Python, AWS S3 + IAM (free tier), Snowflake (trial), dbt Core, GitHub Act
 - [x] **Phase 1 - Cloud & Snowflake setup:** S3 bucket, IAM role, storage integration,
       external stage, RAW tables, file formats; roles `LOADER` / `TRANSFORMER` /
       `REPORTER`; XS warehouse with 60s auto-suspend. All as SQL in `infra/snowflake/`.
-- [ ] **Phase 2 - Ingestion:** replay -> S3 -> `COPY INTO`; `pipeline_runs` audit table;
+- [x] **Phase 2 - Ingestion:** replay -> S3 -> `COPY INTO`; `pipeline_runs` audit table;
       idempotent loads (re-running a day never duplicates).
 - [ ] **Phase 3 - dbt transformations:** staging (cast, rename, build `arrival_date`,
       fix `"NULL"`), intermediate (surrogate-key dedupe, FX join with weekend fill),

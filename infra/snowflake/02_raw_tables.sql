@@ -23,7 +23,9 @@ CREATE FILE FORMAT IF NOT EXISTS RAW.BOOKINGS.CSV_BOOKINGS
   FIELD_OPTIONALLY_ENCLOSED_BY = '"'
   NULL_IF = ()                          -- keep "NULL" / "NA" strings as-is (raw stays raw)
   EMPTY_FIELD_AS_NULL = TRUE
-  ERROR_ON_COLUMN_COUNT_MISMATCH = TRUE -- fail loudly if the source adds/drops a column
+  ERROR_ON_COLUMN_COUNT_MISMATCH = TRUE -- only applies to COPY without a SELECT; our COPY
+                                        -- selects $1..$32, so the pipeline checks the
+                                        -- header itself (see ingestion/pipeline.py)
   COMMENT = 'Daily bookings extracts';
 
 CREATE FILE FORMAT IF NOT EXISTS RAW.FX.JSON_FX
