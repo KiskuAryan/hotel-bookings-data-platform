@@ -3,7 +3,7 @@
 A small, production-style data pipeline on **Snowflake + dbt + AWS S3**, using real hotel
 booking data and daily exchange rates to report revenue in THB and USD.
 
-> Status: **Phase 4 complete** (68 dbt tests gate the marts; freshness and pipeline-health checks). See [PLAN.md](PLAN.md).
+> Status: **Phase 5 complete** (CI on every pull request, scheduled daily pipeline on GitHub Actions). See [PLAN.md](PLAN.md).
 
 ## How data flows today
 
@@ -16,6 +16,19 @@ Frankfurter API ─────► validate response ─────────
                        Snowflake RAW.BOOKINGS.HOTEL_BOOKINGS / RAW.FX.EUR_RATES
                        every run logged in RAW.OPS.PIPELINE_RUNS (running → success | failed)
 ```
+
+## Automation (GitHub Actions)
+
+| Workflow | When | What |
+|---|---|---|
+| [CI](.github/workflows/ci.yml) | every pull request | unit tests, sqlfluff lint, `dbt build` + 68 tests in throwaway `CI_PR_<n>` schemas (dropped afterwards) |
+| [Daily pipeline](.github/workflows/daily.yml) | 01:00 UTC daily, or manually | load the next day into RAW, `dbt build` prod, source freshness |
+
+Credentials are least-privilege and mostly short-lived:
+- **AWS:** GitHub OIDC → role `github-actions-landing-writer`, which can only upload to the
+  landing prefixes and only be assumed from this repo's `main` branch. No AWS keys in GitHub.
+- **Snowflake:** service users `LOADER_SVC` (role `LOADER`) and `DBT_SVC` (role `TRANSFORMER`),
+  key-pair only, each holding exactly one role. Keys are GitHub secrets.
 
 ## Repository layout
 
@@ -32,6 +45,8 @@ docs/
 transform/               # dbt project: staging, intermediate, marts, audit (see transform/README.md)
 infra/                   # Snowflake SQL, AWS IAM policies, setup guide (Phase 1)
 ops/monitoring.sql       # pipeline health checks: failures, gaps, reconciliation, volume
+.github/workflows/       # CI on pull requests, daily scheduled pipeline
+tests_python/            # unit tests for the ingestion code (pytest)
 INCIDENTS.md             # real problems hit while building, and their fixes
 ```
 

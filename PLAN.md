@@ -51,7 +51,7 @@ Stack: Python, AWS S3 + IAM (free tier), Snowflake (trial), dbt Core, GitHub Act
       marts (incremental `fct_bookings`).
 - [x] **Phase 4 - Data quality:** generic tests, custom tests (ADR >= 0, guests > 0, ...),
       source freshness, quarantine table with a reason column.
-- [ ] **Phase 5 - Automation & CI:** GitHub Actions - sqlfluff + `dbt build` on PRs;
+- [x] **Phase 5 - Automation & CI:** GitHub Actions - sqlfluff + `dbt build` on PRs;
       scheduled daily replay + build.
 - [ ] **Phase 6 - Documentation:** README + diagram, dbt docs on GitHub Pages,
       `RUNBOOK.md`, `INCIDENTS.md`.
