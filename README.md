@@ -3,7 +3,7 @@
 A small, production-style data pipeline on **Snowflake + dbt + AWS S3**, using real hotel
 booking data and daily exchange rates to report revenue in THB and USD.
 
-> Status: **Phase 1 in progress** (Snowflake + AWS setup scripts written). See [PLAN.md](PLAN.md) and [infra/README.md](infra/README.md).
+> Status: **Phase 1 complete** (Snowflake + AWS set up, S3 → Snowflake read verified). See [PLAN.md](PLAN.md) and [infra/README.md](infra/README.md).
 
 ## Repository layout
 

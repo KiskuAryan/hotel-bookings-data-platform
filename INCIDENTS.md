@@ -30,8 +30,30 @@ Each entry: what broke, how it was noticed, root cause, fix, and what would prev
   service". IAM calls on the same account worked.
 - **Root cause:** The account was about an hour old; not every service is enabled until AWS
   finishes account activation.
-- **Fix:** _(pending)_
+- **Fix:** Completed account verification (confirmation email); S3 worked straight after.
 - **Prevention:** Create cloud accounts a day before they are needed.
+
+### 2026-12-10 - Snowflake could not assume the IAM role (storage integration)
+- **Symptom:** `LIST @RAW.BOOKINGS.S3_BOOKINGS_STAGE` failed: Snowflake's IAM user
+  `is not authorized to perform: sts:AssumeRole` on `snowflake-s3-landing-role`.
+- **How it was detected:** The end-to-end check in `04_stages_and_verify.sql`.
+- **Investigation:** Re-read the role's trust policy: principal ARN and external ID matched
+  `DESC INTEGRATION` exactly. Retried after several minutes to rule out IAM propagation
+  delay. Found the account is a free-plan AWS "project", a member of an AWS-managed
+  organization. AWS documents that project accounts carry a resource control policy denying
+  `sts`/`s3` calls from principals outside the organization; it cannot be edited on the
+  free plan. An RCP deny overrides any trust policy allow.
+- **Root cause:** Cross-account access is blocked at the organization level, so no trust
+  policy in the account can allow Snowflake's IAM user in.
+- **Fix:** Fallback in `infra/setup_stage_credentials.sh`: a dedicated IAM user inside the
+  account with the same read-only bucket policy; its access key is piped directly into the
+  stage definitions (never printed or stored). This worked immediately, which supports
+  the diagnosis: the same S3 access succeeds when the caller is inside the organization.
+- **Trade-off:** A long-lived key is less secure than role assumption. Mitigations:
+  read-only on one bucket, rotation by re-running the script. The storage integration and
+  role are kept, so moving back on a normal AWS account is one script (04).
+- **Prevention:** Check account-level guardrails (SCPs/RCPs) before designing cross-account
+  access.
 
 ## Template
 

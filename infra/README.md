@@ -125,6 +125,18 @@ aws s3 cp landing/ s3://$B/ --recursive --exclude "*" \
 snow sql -f infra/.rendered/snowflake/04_stages_and_verify.sql
 ```
 
+### Fallback used in this project: key-based stages
+
+This project's AWS account is a free-plan "project", whose organization-level resource
+control policy blocks Snowflake's IAM user from assuming the role (see INCIDENTS.md). The
+stages therefore use a read-only IAM user's access key instead:
+
+```bash
+bash infra/setup_stage_credentials.sh <aws-account-id>   # also rotates the key on re-run
+```
+
+On a regular AWS account, skip this and use the storage integration (`04_stages_and_verify.sql`).
+
 ## Troubleshooting
 
 | Symptom | Likely cause |
@@ -134,6 +146,7 @@ snow sql -f infra/.rendered/snowflake/04_stages_and_verify.sql
 | `LIST` works but returns nothing | File uploaded to the wrong prefix (check `bookings/` vs bucket root) |
 | "Insufficient privileges" running 02 or 04 | 01 not run yet, or worksheet role isn't `LOADER` |
 | "Location not allowed" | Bucket name in the stage URL doesn't match `STORAGE_ALLOWED_LOCATIONS` |
+| `sts:AssumeRole` denied although the trust policy is correct | Org-level RCP/SCP blocks outside principals (e.g. AWS free-plan project accounts). Use the key-based fallback |
 | S3 `NotSignedUp` on a brand-new AWS account | Account activation isn't finished. See INCIDENTS.md |
 | Snowflake CLI: `JWT token is invalid` | Public key not set on the user. `DESC USER` → `RSA_PUBLIC_KEY_FP` must match the local key's fingerprint |
 
