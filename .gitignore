@@ -19,3 +19,6 @@ dbt_packages/
 logs/
 
 .DS_Store
+
+# Filled-in infra templates (account-specific values)
+infra/.rendered/
