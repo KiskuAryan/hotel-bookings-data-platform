@@ -25,3 +25,16 @@ hotel_bookings:
       schema: PROD         # prod models land in STAGING, MARTS, ... (see generate_schema_name)
       threads: 4
       query_tag: dbt_prod
+    ci:
+      # Pull-request builds: every PR gets its own throwaway schemas (CI_PR_<n>_STAGING, ...),
+      # dropped at the end of the run by the drop_ci_schemas macro.
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: TRANSFORMER
+      warehouse: TRANSFORMING_WH
+      database: ANALYTICS
+      schema: "{{ env_var('DBT_CI_SCHEMA', 'CI') }}"
+      threads: 4
+      query_tag: dbt_ci

@@ -137,6 +137,20 @@ bash infra/setup_stage_credentials.sh <aws-account-id>   # also rotates the key 
 
 On a regular AWS account, skip this and use the storage integration (`04_stages_and_verify.sql`).
 
+## Automation access (Phase 5)
+
+| What | Created by | Used by |
+|---|---|---|
+| Snowflake users `LOADER_SVC`, `DBT_SVC` (one role each, key-pair) | `snowflake/05_service_users.sql`, `create_service_user_keys.sh` | GitHub Actions |
+| AWS OIDC provider `token.actions.githubusercontent.com` | `aws iam create-open-id-connect-provider` | GitHub Actions |
+| AWS role `github-actions-landing-writer` (upload to `bookings/`, `fx_rates/` only; `main` branch only) | `aws/github_actions_*.json` | Daily workflow |
+
+GitHub repository settings: secrets `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_LOADER_PRIVATE_KEY`,
+`SNOWFLAKE_DBT_PRIVATE_KEY`; variables `LANDING_BUCKET`, `AWS_REGION`, `AWS_ROLE_ARN`.
+
+To rotate a service user's key: delete its files in `~/.snowflake/keys/`, re-run
+`create_service_user_keys.sh <USER>`, then update the matching GitHub secret.
+
 ## Troubleshooting
 
 | Symptom | Likely cause |

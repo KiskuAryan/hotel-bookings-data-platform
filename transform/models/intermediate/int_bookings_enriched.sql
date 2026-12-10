@@ -26,13 +26,13 @@ fx as (
 
 select
     bookings.*,
-    count(*) over (partition by bookings.booking_content_hash)          as duplicate_count,
+    count(*) over (partition by bookings.booking_content_hash) as duplicate_count,
     row_number() over (
         partition by bookings.booking_content_hash
         order by bookings._source_file, bookings._source_file_row_number
-    )                                                                    as duplicate_rank,
+    )                                                          as duplicate_rank,
     fx.eur_to_thb,
     fx.eur_to_usd,
-    fx.is_rate_carried_forward                                           as is_fx_rate_carried_forward
+    fx.is_rate_carried_forward                                 as is_fx_rate_carried_forward
 from bookings
-left join fx on fx.rate_date = bookings.arrival_date
+left join fx on bookings.arrival_date = fx.rate_date

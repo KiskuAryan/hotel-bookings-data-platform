@@ -6,6 +6,9 @@ with counts as (
         (select count(*) from {{ ref('fct_bookings') }})                 as fact_rows,
         (select count(*) from {{ ref('quarantine_bookings') }})          as quarantined_rows
 )
-select *, staging_rows - fact_rows - quarantined_rows as unaccounted_rows
+
+select
+    *,
+    staging_rows - fact_rows - quarantined_rows as unaccounted_rows
 from counts
 where staging_rows != fact_rows + quarantined_rows

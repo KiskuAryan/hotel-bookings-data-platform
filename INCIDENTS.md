@@ -81,8 +81,9 @@ Each entry: what broke, how it was noticed, root cause, fix, and what would prev
 - **Impact:** The pipeline and dbt run as the same user, so least privilege wasn't actually
   enforced for them.
 - **Fix:** The pipeline runs `USE SECONDARY ROLES NONE` right after connecting (verified: it
-  still loads, and is blocked from ANALYTICS). Full fix in Phase 5: separate service users
-  that each hold a single role, for the pipeline and for dbt.
+  still loads, and is blocked from ANALYTICS). Full fix (Phase 5): service users `LOADER_SVC`
+  and `DBT_SVC`, each holding a single role. A full prod `dbt build` and a pipeline load
+  both succeeded as these users, proving the grants work without any borrowed privileges.
 - **Prevention:** Always test access with the exact session settings the workload will use.
 
 ## Template

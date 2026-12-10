@@ -30,14 +30,14 @@ published as (
 filled as (
 
     select
-        calendar.date_day::date                     as rate_date,
-        published.rate_date is null                 as is_rate_carried_forward,
+        calendar.date_day::date     as rate_date,
+        published.rate_date is null as is_rate_carried_forward,
         last_value(published.eur_to_thb) ignore nulls over (
             order by calendar.date_day rows between unbounded preceding and current row
-        )                                           as eur_to_thb,
+        )                           as eur_to_thb,
         last_value(published.eur_to_usd) ignore nulls over (
             order by calendar.date_day rows between unbounded preceding and current row
-        )                                           as eur_to_usd
+        )                           as eur_to_usd
     from calendar
     left join published on calendar.date_day = published.rate_date
 
@@ -45,5 +45,6 @@ filled as (
 
 select *
 from filled
-where eur_to_thb is not null                                                 -- no rate published yet
-  and rate_date <= (select max(rate_date) from {{ ref('stg_fx__eur_rates') }})  -- don't invent future rates
+where
+    eur_to_thb is not null                                                 -- no rate published yet
+    and rate_date <= (select max(fx.rate_date) from {{ ref('stg_fx__eur_rates') }} as fx)  -- don't invent future rates

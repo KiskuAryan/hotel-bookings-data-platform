@@ -1,0 +1,14 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UploadLandingFilesOnly",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": [
+        "arn:aws:s3:::hotel-bookings-landing-<<AWS_ACCOUNT_ID>>/bookings/*",
+        "arn:aws:s3:::hotel-bookings-landing-<<AWS_ACCOUNT_ID>>/fx_rates/*"
+      ]
+    }
+  ]
+}

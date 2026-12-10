@@ -14,15 +14,15 @@ with source as (
 flattened as (
 
     select
-        dates.key::date                     as rate_date,
-        raw_payload:response:base::varchar  as base_currency,
-        currencies.key::varchar             as quote_currency,
-        currencies.value::number(18, 6)     as exchange_rate,
-        _source_file,
-        _loaded_at
+        dates.key::date                           as rate_date,
+        source.raw_payload:response:base::varchar as base_currency,
+        currencies.key::varchar                   as quote_currency,
+        currencies.value::number(18, 6)           as exchange_rate,
+        source._source_file,
+        source._loaded_at
     from source,
-        lateral flatten(input => raw_payload:response:rates) as dates,
-        lateral flatten(input => dates.value)                as currencies
+        lateral flatten(input => source.raw_payload:response:rates) as dates,
+        lateral flatten(input => dates.value) as currencies
 
 )
 

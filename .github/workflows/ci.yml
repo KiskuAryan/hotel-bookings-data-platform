@@ -1,0 +1,67 @@
+# Pull-request checks: unit tests, SQL lint, and a full dbt build + tests in throwaway
+# schemas (CI_PR_<number>_*), dropped at the end whether the build passed or not.
+# Runs as DBT_SVC (role TRANSFORMER only). Never touches dev or prod schemas.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: DBT_SVC
+      DBT_CI_SCHEMA: CI_PR_${{ github.event.pull_request.number || github.run_id }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Unit tests (ingestion)
+        run: pytest -q tests_python
+
+      - name: Write Snowflake key
+        env:
+          DBT_KEY: ${{ secrets.SNOWFLAKE_DBT_PRIVATE_KEY }}   # via env, never pasted into the script
+        run: |
+          key_path="$RUNNER_TEMP/dbt_svc.p8"
+          printf '%s\n' "$DBT_KEY" > "$key_path"
+          chmod 600 "$key_path"
+          echo "SNOWFLAKE_PRIVATE_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      - name: dbt deps
+        working-directory: transform
+        run: dbt deps
+
+      - name: Lint SQL
+        working-directory: transform
+        run: sqlfluff lint models tests
+
+      - name: dbt build (models + tests) in CI schemas
+        working-directory: transform
+        run: dbt build --target ci
+
+      - name: Drop CI schemas
+        if: always()
+        working-directory: transform
+        run: |
+          dbt run-operation drop_ci_schemas --args "{prefix: $DBT_CI_SCHEMA}" --target ci

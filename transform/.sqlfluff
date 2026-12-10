@@ -1,0 +1,37 @@
+[sqlfluff]
+dialect = snowflake
+templater = dbt
+max_line_length = 120
+# ST06 (column order in select) and AM04 (`select *`) are excluded: the dbt CTE pattern
+# ends models with `select * from final_cte` on purpose.
+exclude_rules = ST06, AM04
+
+[sqlfluff:templater:dbt]
+project_dir = .
+profiles_dir = .
+profile = hotel_bookings
+target = dev
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:aliasing.table]
+aliasing = explicit
+
+[sqlfluff:rules:aliasing.column]
+aliasing = explicit
+
+# Column aliases are aligned within each select clause for readability
+[sqlfluff:layout:type:alias_expression]
+spacing_before = align
+align_within = select_clause
+align_scope = bracketed

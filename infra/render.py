@@ -26,6 +26,7 @@ def main() -> None:
     parser.add_argument("--aws-account-id", required=True, help="12-digit AWS account ID")
     parser.add_argument("--iam-user-arn", help="STORAGE_AWS_IAM_USER_ARN from DESC INTEGRATION")
     parser.add_argument("--external-id", help="STORAGE_AWS_EXTERNAL_ID from DESC INTEGRATION")
+    parser.add_argument("--github-repo", help="owner/name of the GitHub repo allowed to upload")
     args = parser.parse_args()
 
     if not re.fullmatch(r"\d{12}", args.aws_account_id):
@@ -35,6 +36,7 @@ def main() -> None:
         "AWS_ACCOUNT_ID": args.aws_account_id,
         "STORAGE_AWS_IAM_USER_ARN": args.iam_user_arn,
         "STORAGE_AWS_EXTERNAL_ID": args.external_id,
+        "GITHUB_REPO": args.github_repo,
     }
 
     for template in TEMPLATES:

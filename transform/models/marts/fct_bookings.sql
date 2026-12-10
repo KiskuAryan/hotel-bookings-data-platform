@@ -21,11 +21,12 @@
 with bookings as (
 
     select * from {{ ref('int_bookings_enriched') }}
-    where quarantine_reason is null
+    where
+        quarantine_reason is null
 
-    {% if is_incremental() %}
-      and _loaded_at > (select max(_loaded_at) from {{ this }})
-    {% endif %}
+        {% if is_incremental() %}
+            and _loaded_at > (select max(existing._loaded_at) from {{ this }} as existing)
+        {% endif %}
 
 )
 
@@ -33,11 +34,11 @@ select
     -- keys
     booking_line_id,
     booking_content_hash,
-    {{ dbt_utils.generate_surrogate_key(['hotel_name']) }}     as hotel_key,
+    {{ dbt_utils.generate_surrogate_key(['hotel_name']) }} as hotel_key,
 
     -- dates
     arrival_date,
-    dateadd('day', -lead_time_days, arrival_date)              as booking_date,
+    dateadd('day', -lead_time_days, arrival_date)          as booking_date,
     lead_time_days,
     reservation_status_date,
 
@@ -69,9 +70,9 @@ select
 
     -- money
     adr_eur,
-    iff(is_canceled, 0, adr_eur * total_nights)                as room_revenue_eur,
-    round(room_revenue_eur * eur_to_thb, 2)                    as room_revenue_thb,
-    round(room_revenue_eur * eur_to_usd, 2)                    as room_revenue_usd,
+    iff(is_canceled, 0, adr_eur * total_nights)            as room_revenue_eur,
+    round(room_revenue_eur * eur_to_thb, 2)                as room_revenue_thb,
+    round(room_revenue_eur * eur_to_usd, 2)                as room_revenue_usd,
     eur_to_thb,
     eur_to_usd,
     is_fx_rate_carried_forward,
@@ -83,7 +84,7 @@ select
     is_zero_value_stay,
     duplicate_count,
     duplicate_rank,
-    duplicate_rank = 1                                         as is_first_of_duplicates,
+    duplicate_rank = 1                                     as is_first_of_duplicates,
     previous_cancellations,
     previous_bookings_not_canceled,
     booking_changes,
