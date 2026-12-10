@@ -1,0 +1,124 @@
+version: 2
+
+# Staging tests are the first line of defence: in `dbt build`, a failing error-level test
+# here stops every downstream model from being built, so bad data never reaches the marts.
+
+models:
+  - name: stg_bookings__hotel_bookings
+    description: One row per raw booking line, typed and cleaned, with quarantine flags.
+    data_tests:
+      # Source rule: canceled flag and reservation status must agree (0 exceptions today)
+      - dbt_utils.expression_is_true:
+          name: stg_bookings_canceled_flag_matches_status
+          arguments:
+            expression: "is_canceled = (reservation_status in ('Canceled', 'No-Show'))"
+      # A checked-out stay ends between arrival and the planned check-out.
+      # (26 rows end on the arrival date itself: early departures, see data_quality_findings.md)
+      - dbt_utils.expression_is_true:
+          name: stg_bookings_checkout_within_stay
+          arguments:
+            expression: "reservation_status_date between arrival_date and dateadd('day', total_nights, arrival_date)"
+          config:
+            where: "reservation_status = 'Check-Out'"
+      - dbt_utils.expression_is_true:
+          name: stg_bookings_cancellation_not_after_arrival
+          arguments:
+            expression: "reservation_status_date <= arrival_date"
+          config:
+            where: "reservation_status = 'Canceled'"
+    columns:
+      - name: booking_line_id
+        description: Hash of source file + row number. Unique per source line.
+        data_tests: [unique, not_null]
+      - name: booking_content_hash
+        description: Hash of all 32 source columns. Equal for exact duplicates.
+        data_tests: [not_null]
+      - name: arrival_date
+        description: Built from the year / month name / day columns. NULL would mean an unparseable date.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: "'2015-07-01'"
+                max_value: "'2017-08-31'"
+      - name: hotel_name
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['City Hotel', 'Resort Hotel']
+      - name: adr_eur
+        description: Average daily rate in EUR. NULL would mean a value that isn't a number.
+        data_tests: [not_null]
+      - name: total_nights
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: total_guests
+        data_tests: [not_null]
+      - name: meal_plan
+        description: "'Undefined' is mapped to 'SC' (no meal), per the dataset documentation."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['BB', 'HB', 'FB', 'SC']
+      - name: market_segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Online TA', 'Offline TA/TO', 'Groups', 'Direct', 'Corporate', 'Complementary', 'Aviation', 'Unknown']
+      - name: distribution_channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['TA/TO', 'Direct', 'Corporate', 'GDS', 'Unknown']
+      - name: deposit_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['No Deposit', 'Non Refund', 'Refundable']
+      - name: customer_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Transient', 'Transient-Party', 'Contract', 'Group']
+      - name: reservation_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Check-Out', 'Canceled', 'No-Show']
+      - name: reservation_status_date
+        data_tests: [not_null]
+      - name: quarantine_reason
+        description: Why a row is held back from the marts. NULL = valid row.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['negative_adr', 'adr_outlier', 'zero_guests']
+
+  - name: stg_fx__eur_rates
+    description: One row per (date, base, quote currency) from the Frankfurter API.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [rate_date, base_currency, quote_currency]
+    columns:
+      - name: base_currency
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['EUR']
+      - name: quote_currency
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['THB', 'USD']
+      - name: exchange_rate
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false

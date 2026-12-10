@@ -32,3 +32,10 @@ models:
     audit:
       +schema: audit
       +materialized: table
+
+data_tests:
+  hotel_bookings:
+    # Keep the failing rows of every test in a table, so debugging starts from the
+    # actual bad rows instead of re-running the test query by hand.
+    +store_failures: true
+    +schema: test_failures

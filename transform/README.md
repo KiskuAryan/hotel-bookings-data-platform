@@ -31,8 +31,26 @@ set -a; source .env; set +a; cd transform
 ```
 
 ```bash
-../.venv/bin/dbt run --target prod                            # prod: STAGING, MARTS, ...
+../.venv/bin/dbt build --target prod      # prod: models + 68 tests, in dependency order
 ```
+
+```bash
+../.venv/bin/dbt source freshness         # has the pipeline loaded anything recently?
+```
+
+## When a test fails
+
+1. Read the test name in the output: it says which model, column and rule.
+2. Look at the failing rows: `select * from ANALYTICS.TEST_FAILURES.<test table>`
+   (dev: `DEV_TEST_FAILURES`). Long test names are shortened with a hash; find the table
+   with `show tables in schema ANALYTICS.TEST_FAILURES` (non-empty ones failed).
+3. Trace a row back to the source line with `_source_file` and `_source_file_row_number`.
+4. Decide: bad source data (fix upstream, then re-load the day with
+   `pipeline.py bookings --date ...`), a new legitimate value (update the test and docs),
+   or a model bug (fix the model). Then `dbt build` again.
+
+Downstream models are skipped while an error-level test fails, so the marts keep serving
+the last good data in the meantime.
 
 ## Key decisions
 

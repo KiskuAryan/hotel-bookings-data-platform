@@ -3,7 +3,7 @@
 A small, production-style data pipeline on **Snowflake + dbt + AWS S3**, using real hotel
 booking data and daily exchange rates to report revenue in THB and USD.
 
-> Status: **Phase 3 complete** (dbt staging → intermediate → marts, incremental fact table). See [PLAN.md](PLAN.md).
+> Status: **Phase 4 complete** (68 dbt tests gate the marts; freshness and pipeline-health checks). See [PLAN.md](PLAN.md).
 
 ## How data flows today
 

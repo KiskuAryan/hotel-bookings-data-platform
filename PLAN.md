@@ -49,7 +49,7 @@ Stack: Python, AWS S3 + IAM (free tier), Snowflake (trial), dbt Core, GitHub Act
 - [x] **Phase 3 - dbt transformations:** staging (cast, rename, build `arrival_date`,
       fix `"NULL"`), intermediate (surrogate-key dedupe, FX join with weekend fill),
       marts (incremental `fct_bookings`).
-- [ ] **Phase 4 - Data quality:** generic tests, custom tests (ADR >= 0, guests > 0, ...),
+- [x] **Phase 4 - Data quality:** generic tests, custom tests (ADR >= 0, guests > 0, ...),
       source freshness, quarantine table with a reason column.
 - [ ] **Phase 5 - Automation & CI:** GitHub Actions - sqlfluff + `dbt build` on PRs;
       scheduled daily replay + build.

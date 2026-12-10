@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: int_fx_rates_daily
+    description: One row per calendar day with EUR rates; weekends/holidays carry the last rate forward.
+    columns:
+      - name: rate_date
+        data_tests: [unique, not_null]
+      - name: eur_to_thb
+        description: Sanity band, not a business rule. A value outside it is more likely a parsing bug than a real rate.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 30
+                max_value: 50
+              config:
+                severity: warn
+      - name: eur_to_usd
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0.8
+                max_value: 1.6
+              config:
+                severity: warn
+
+  - name: int_bookings_enriched
+    description: Bookings with duplicate flags and the arrival date's FX rates.
+    columns:
+      - name: booking_line_id
+        data_tests: [unique, not_null]
+      - name: duplicate_count
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: eur_to_thb
+        description: Every booking must get a rate (the FX range covers all arrival dates).
+        data_tests: [not_null]

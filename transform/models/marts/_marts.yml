@@ -6,19 +6,57 @@ models:
       One row per valid booking line (quarantined rows are in audit.quarantine_bookings).
       Incremental: merges rows loaded since the last run on booking_line_id, so re-loaded
       days update in place. Revenue is attributed to the arrival date.
+    data_tests:
+      # The quarantine rules, re-checked on the output: nothing invalid got through
+      - dbt_utils.expression_is_true:
+          name: fct_bookings_has_guests
+          arguments:
+            expression: "total_guests > 0"
+      - dbt_utils.expression_is_true:
+          name: fct_bookings_revenue_only_for_stays
+          arguments:
+            expression: "room_revenue_eur = 0"
+          config:
+            where: "is_canceled"
     columns:
       - name: booking_line_id
         description: Primary key. Hash of source file + row number, so stable across re-loads.
+        data_tests: [unique, not_null]
       - name: booking_content_hash
         description: Hash of all 32 source columns. Equal for exact duplicate rows.
       - name: hotel_key
         description: Foreign key to dim_hotel.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_hotel')
+                field: hotel_key
+      - name: arrival_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
       - name: booking_date
         description: arrival_date minus lead_time_days.
+      - name: adr_eur
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: "{{ var('adr_outlier_threshold') }}"
       - name: room_revenue_eur
         description: adr_eur x total_nights for stays that happened; 0 for canceled / no-show.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
       - name: room_revenue_thb
         description: room_revenue_eur converted at the arrival date's EUR->THB rate.
+        data_tests: [not_null]
       - name: is_fx_rate_carried_forward
         description: True when the arrival date had no published rate (weekend / holiday).
       - name: duplicate_count
@@ -33,17 +71,47 @@ models:
     columns:
       - name: hotel_key
         description: Primary key.
+        data_tests: [unique, not_null]
+      - name: hotel_name
+        data_tests: [unique, not_null]
 
   - name: dim_date
     description: Calendar from var calendar_start to calendar_end.
     columns:
       - name: date_day
         description: Primary key.
+        data_tests: [unique, not_null]
 
   - name: agg_daily_hotel_performance
     description: >
       Daily KPIs per hotel by arrival date. bookings_all counts every row,
       bookings_distinct counts each duplicate group once. ADR = room revenue / room nights sold.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [arrival_date, hotel_key]
+      - dbt_utils.expression_is_true:
+          name: agg_daily_distinct_not_above_all
+          arguments:
+            expression: "bookings_distinct <= bookings_all and bookings_canceled <= bookings_all"
+    columns:
+      - name: cancellation_rate
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
 
   - name: agg_monthly_cancellations
     description: Cancellation and no-show rates by arrival month, hotel, market segment and deposit type.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [arrival_month, hotel_name, market_segment, deposit_type]
+    columns:
+      - name: cancellation_rate
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1

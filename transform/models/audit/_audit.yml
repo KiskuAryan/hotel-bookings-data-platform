@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: quarantine_bookings
+    description: Rows held back from the marts, with the reason. Review regularly; never silently grows.
+    columns:
+      - name: booking_line_id
+        data_tests: [unique, not_null]
+      - name: quarantine_reason
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['negative_adr', 'adr_outlier', 'zero_guests']
