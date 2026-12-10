@@ -27,6 +27,11 @@ def main() -> None:
     parser.add_argument("--iam-user-arn", help="STORAGE_AWS_IAM_USER_ARN from DESC INTEGRATION")
     parser.add_argument("--external-id", help="STORAGE_AWS_EXTERNAL_ID from DESC INTEGRATION")
     parser.add_argument("--github-repo", help="owner/name of the GitHub repo allowed to upload")
+    parser.add_argument(
+        "--github-sub-prefix",
+        help="the repo's OIDC subject prefix, from: gh api repos/OWNER/NAME/actions/oidc/customization/sub "
+        "(repos with immutable subjects send e.g. repo:owner@123/name@456 instead of repo:owner/name)",
+    )
     args = parser.parse_args()
 
     if not re.fullmatch(r"\d{12}", args.aws_account_id):
@@ -37,6 +42,7 @@ def main() -> None:
         "STORAGE_AWS_IAM_USER_ARN": args.iam_user_arn,
         "STORAGE_AWS_EXTERNAL_ID": args.external_id,
         "GITHUB_REPO": args.github_repo,
+        "GITHUB_SUB_PREFIX": args.github_sub_prefix or (f"repo:{args.github_repo}" if args.github_repo else None),
     }
 
     for template in TEMPLATES:
