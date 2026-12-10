@@ -82,7 +82,15 @@ def require_env(name: str) -> str:
 
 
 def connect_snowflake() -> snowflake.connector.SnowflakeConnection:
-    """Always runs as LOADER on LOADING_WH: the pipeline can only touch RAW."""
+    """Always runs as LOADER on LOADING_WH: the pipeline can only touch RAW.
+    Secondary roles are switched off, otherwise a user's DEFAULT_SECONDARY_ROLES = ALL
+    would silently add the privileges of every other role it holds (see INCIDENTS.md)."""
+    con = _connect()
+    con.cursor().execute("USE SECONDARY ROLES NONE")
+    return con
+
+
+def _connect() -> snowflake.connector.SnowflakeConnection:
     common = dict(
         role="LOADER",
         warehouse="LOADING_WH",

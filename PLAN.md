@@ -46,7 +46,7 @@ Stack: Python, AWS S3 + IAM (free tier), Snowflake (trial), dbt Core, GitHub Act
       `REPORTER`; XS warehouse with 60s auto-suspend. All as SQL in `infra/snowflake/`.
 - [x] **Phase 2 - Ingestion:** replay -> S3 -> `COPY INTO`; `pipeline_runs` audit table;
       idempotent loads (re-running a day never duplicates).
-- [ ] **Phase 3 - dbt transformations:** staging (cast, rename, build `arrival_date`,
+- [x] **Phase 3 - dbt transformations:** staging (cast, rename, build `arrival_date`,
       fix `"NULL"`), intermediate (surrogate-key dedupe, FX join with weekend fill),
       marts (incremental `fct_bookings`).
 - [ ] **Phase 4 - Data quality:** generic tests, custom tests (ADR >= 0, guests > 0, ...),

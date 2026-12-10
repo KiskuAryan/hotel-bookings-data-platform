@@ -21,6 +21,13 @@ The raw layer is never modified: all fixes happen in dbt, where they are visible
 | 11 | Assigned room differs from reserved room | 14,917 | Not an error (upgrades / overbooking). Expose `is_room_changed` as a useful metric | staging |
 | 12 | `is_canceled` vs `reservation_status` | 0 mismatches | Holds today; add a test so it fails if a future extract breaks it | test |
 
+### Found after modelling (Phase 3)
+
+| # | Finding | Decision |
+|---|---|---|
+| 13 | `Non Refund` deposits show a **99.4%** cancellation rate (No Deposit: 27.6%, Refundable: 16%). Non-refundable bookings should cancel *less*, not more. | Known oddity of this dataset. Possible explanations (unverified): an inverted label, or group allotments released in bulk. Kept as-is (no evidence to justify changing source labels) and called out in docs so no one reads it as a real behaviour. |
+| 14 | 113 Saturdays, 113 Sundays, 4 Fridays and 4 Mondays have no published FX rate | Expected: weekends plus bank holidays (e.g. Good Friday, Easter Monday). Carried forward. |
+
 ### Tests planned from these findings (Phase 4)
 
 - `unique` + `not_null` on the surrogate key (after dedupe)

@@ -1,0 +1,24 @@
+version: 2
+
+sources:
+  - name: bookings
+    description: Daily hotel bookings extracts, loaded by ingestion/pipeline.py.
+    database: RAW
+    schema: BOOKINGS
+    tables:
+      - name: hotel_bookings
+        description: >
+          One row per line of a daily extract file. Every source column is VARCHAR exactly as
+          received. Not deduplicated. Lineage columns: _source_file, _source_file_row_number.
+        config:
+          loaded_at_field: _loaded_at
+
+  - name: fx
+    description: EUR exchange rates from the Frankfurter API, loaded by ingestion/pipeline.py.
+    database: RAW
+    schema: FX
+    tables:
+      - name: eur_rates
+        description: One row per API response file; the whole response in raw_payload (VARIANT).
+        config:
+          loaded_at_field: _loaded_at

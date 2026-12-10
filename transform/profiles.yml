@@ -1,0 +1,27 @@
+# No secrets here: everything comes from environment variables.
+# Local: `set -a; source .env; set +a` (see .env.example). CI: repository secrets.
+hotel_bookings:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: TRANSFORMER
+      warehouse: TRANSFORMING_WH
+      database: ANALYTICS
+      schema: DEV          # dev models land in DEV_STAGING, DEV_MARTS, ...
+      threads: 4
+      query_tag: dbt_dev
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: TRANSFORMER
+      warehouse: TRANSFORMING_WH
+      database: ANALYTICS
+      schema: PROD         # prod models land in STAGING, MARTS, ... (see generate_schema_name)
+      threads: 4
+      query_tag: dbt_prod

@@ -69,6 +69,22 @@ Each entry: what broke, how it was noticed, root cause, fix, and what would prev
 - **Prevention:** Test failure paths deliberately; don't assume a setting does what its
   name says in every mode.
 
+### 2026-12-10 - REPORTER could read RAW (secondary roles)
+- **Symptom:** While checking access after the first prod dbt build, a session using role
+  `REPORTER` could query `RAW.BOOKINGS.HOTEL_BOOKINGS`, which REPORTER has no grant on.
+- **How it was detected:** Testing the negative case ("this role must NOT see that"),
+  not just the positive one.
+- **Root cause:** The user has `DEFAULT_SECONDARY_ROLES = ('ALL')` (Snowflake's default for
+  new users), so every session silently gets the privileges of all roles the user holds,
+  including ACCOUNTADMIN. The grants were correct: with `USE SECONDARY ROLES NONE`,
+  REPORTER can't see RAW, can read MARTS, and TRANSFORMER can't write to RAW.
+- **Impact:** The pipeline and dbt run as the same user, so least privilege wasn't actually
+  enforced for them.
+- **Fix:** The pipeline runs `USE SECONDARY ROLES NONE` right after connecting (verified: it
+  still loads, and is blocked from ANALYTICS). Full fix in Phase 5: separate service users
+  that each hold a single role, for the pipeline and for dbt.
+- **Prevention:** Always test access with the exact session settings the workload will use.
+
 ## Template
 
 ### YYYY-MM-DD - Short title

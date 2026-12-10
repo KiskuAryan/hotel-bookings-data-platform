@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: fct_bookings
+    description: >
+      One row per valid booking line (quarantined rows are in audit.quarantine_bookings).
+      Incremental: merges rows loaded since the last run on booking_line_id, so re-loaded
+      days update in place. Revenue is attributed to the arrival date.
+    columns:
+      - name: booking_line_id
+        description: Primary key. Hash of source file + row number, so stable across re-loads.
+      - name: booking_content_hash
+        description: Hash of all 32 source columns. Equal for exact duplicate rows.
+      - name: hotel_key
+        description: Foreign key to dim_hotel.
+      - name: booking_date
+        description: arrival_date minus lead_time_days.
+      - name: room_revenue_eur
+        description: adr_eur x total_nights for stays that happened; 0 for canceled / no-show.
+      - name: room_revenue_thb
+        description: room_revenue_eur converted at the arrival date's EUR->THB rate.
+      - name: is_fx_rate_carried_forward
+        description: True when the arrival date had no published rate (weekend / holiday).
+      - name: duplicate_count
+        description: Number of rows with identical content (1 = unique).
+      - name: is_first_of_duplicates
+        description: True for one row per duplicate group. Filter on it for distinct counts.
+      - name: is_zero_value_stay
+        description: Not canceled, 0 nights and ADR 0 (likely day-use or complimentary).
+
+  - name: dim_hotel
+    description: One row per hotel.
+    columns:
+      - name: hotel_key
+        description: Primary key.
+
+  - name: dim_date
+    description: Calendar from var calendar_start to calendar_end.
+    columns:
+      - name: date_day
+        description: Primary key.
+
+  - name: agg_daily_hotel_performance
+    description: >
+      Daily KPIs per hotel by arrival date. bookings_all counts every row,
+      bookings_distinct counts each duplicate group once. ADR = room revenue / room nights sold.
+
+  - name: agg_monthly_cancellations
+    description: Cancellation and no-show rates by arrival month, hotel, market segment and deposit type.

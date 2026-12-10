@@ -3,7 +3,7 @@
 A small, production-style data pipeline on **Snowflake + dbt + AWS S3**, using real hotel
 booking data and daily exchange rates to report revenue in THB and USD.
 
-> Status: **Phase 2 complete** (automated S3 → Snowflake loading with run logging). See [PLAN.md](PLAN.md).
+> Status: **Phase 3 complete** (dbt staging → intermediate → marts, incremental fact table). See [PLAN.md](PLAN.md).
 
 ## How data flows today
 
@@ -29,6 +29,7 @@ exploration/
 docs/
   data_profile.md            # generated profile of the raw data
   data_quality_findings.md   # every issue found, and how/where it is handled
+transform/               # dbt project: staging, intermediate, marts, audit (see transform/README.md)
 infra/                   # Snowflake SQL, AWS IAM policies, setup guide (Phase 1)
 ops/monitoring.sql       # pipeline health checks: failures, gaps, reconciliation, volume
 INCIDENTS.md             # real problems hit while building, and their fixes

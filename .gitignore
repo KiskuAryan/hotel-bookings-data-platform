@@ -12,6 +12,7 @@ __pycache__/
 .env
 *.pem
 profiles.yml
+!transform/profiles.yml
 
 # dbt
 target/
