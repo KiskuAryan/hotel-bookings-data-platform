@@ -66,5 +66,5 @@ the last good data in the meantime.
   Exact duplicates always share an arrival date, so they're always in the same batch and
   the duplicate window stays correct.
 - **Dev never touches prod.** `generate_schema_name` prefixes every non-prod schema.
-- **Marts are granted to `REPORTER`** (read-only) via the `grants` config.
+- **Only the marts are readable by `REPORTER`:** SELECT via the `grants` config, schema USAGE via an `on-run-end` hook (prod). Nothing else in ANALYTICS is granted to it.
 - **No secrets in `profiles.yml`.** It only reads environment variables.

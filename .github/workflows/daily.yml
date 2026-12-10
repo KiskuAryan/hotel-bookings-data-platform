@@ -37,9 +37,9 @@ jobs:
       DATASET_URL: https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/hotels.csv
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -49,7 +49,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Cache source dataset
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data/raw/hotel_bookings.csv
           key: dataset-${{ hashFiles('.github/workflows/daily.yml') }}
@@ -63,7 +63,7 @@ jobs:
           wc -l data/raw/hotel_bookings.csv
 
       - name: AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}

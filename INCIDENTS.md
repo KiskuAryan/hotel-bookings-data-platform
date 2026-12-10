@@ -103,6 +103,32 @@ Each entry: what broke, how it was noticed, root cause, fix, and what would prev
   instead of assuming the documented default. The immutable format is also safer: a
   deleted-and-recreated repo with the same name can't reuse the role.
 
+### 2026-12-10 - REPORTER could read every ANALYTICS schema, not just the marts
+- **Symptom:** While preparing demo queries as `REPORTER`, a query on
+  `ANALYTICS.AUDIT.QUARANTINE_BOOKINGS` worked. REPORTER is documented as marts-only.
+  Listing its visible objects showed 11 schemas: `STAGING`, `INTERMEDIATE`, `AUDIT`,
+  `TEST_FAILURES` (68 tables of failing rows) and every `DEV_*` schema.
+- **How it was detected:** Running the demo as the role a dashboard would use, then checking
+  `information_schema.tables` as that role. Not caught by the earlier access test, which
+  only checked RAW (blocked) and MARTS (allowed).
+- **Root cause:** Phase 1 gave REPORTER database-wide *future* grants on ANALYTICS
+  (schemas, tables, views), with a comment saying they would be "narrowed to MARTS in
+  Phase 3". Phase 3 added the per-model `grants` config for the marts, but never removed the
+  future grants, so every new object in ANALYTICS stayed readable. The secondary-roles fix
+  wasn't involved: this reproduced with `USE SECONDARY ROLES NONE`.
+- **Impact:** Read-only exposure of intermediate data, stored failing rows and dev builds to
+  the reporting role. No sensitive personal data in this dataset, but in a real company
+  `TEST_FAILURES` and dev schemas can hold exactly the rows that shouldn't be shared.
+- **Fix:** `infra/snowflake/06_reporter_marts_only.sql` revokes the future grants and the
+  existing grants in the 10 other schemas. REPORTER's access now comes only from dbt: the
+  `grants` config (SELECT on each mart) and an `on-run-end` hook (USAGE on schema `MARTS`,
+  prod only). `01_*.sql` no longer creates the future grants. Verified: after a full prod
+  build as `DBT_SVC`, REPORTER sees only `MARTS` (5 objects), reads `fct_bookings`, and is
+  refused on `STAGING`.
+- **Prevention:** Test a role's access by listing everything it can see, not just a
+  couple of expected allow/deny cases. Don't leave "we'll narrow this later" grants: make
+  the narrow version from the start.
+
 ## Template
 
 ### YYYY-MM-DD - Short title

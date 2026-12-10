@@ -16,6 +16,11 @@ vars:
   # ADR above this (EUR) is treated as a data error and quarantined
   adr_outlier_threshold: 1000
 
+# REPORTER reads the prod marts only: SELECT comes from the marts' `grants` config below,
+# schema USAGE from this hook (there are no database-wide grants; see INCIDENTS.md).
+on-run-end:
+  - "{% if target.name == 'prod' %}grant usage on schema {{ target.database }}.marts to role reporter{% endif %}"
+
 models:
   hotel_bookings:
     staging:

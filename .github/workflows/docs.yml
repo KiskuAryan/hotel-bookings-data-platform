@@ -1,0 +1,72 @@
+# Builds the dbt docs site (models, columns, tests, lineage graph) from prod and publishes it.
+# The site is always attached to the run as an artifact; it is deployed to GitHub Pages
+# only while the repository is public (Pages on private repos needs a paid plan).
+name: dbt docs
+
+on:
+  push:
+    branches: [main]
+    paths: ["transform/**", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: dbt-docs
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: DBT_SVC
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Write Snowflake key
+        env:
+          DBT_KEY: ${{ secrets.SNOWFLAKE_DBT_PRIVATE_KEY }}   # via env, never pasted into the script
+        run: |
+          key_path="$RUNNER_TEMP/dbt_svc.p8"
+          printf '%s\n' "$DBT_KEY" > "$key_path"
+          chmod 600 "$key_path"
+          echo "SNOWFLAKE_PRIVATE_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      - name: Generate docs (catalog read from prod)
+        working-directory: transform
+        run: |
+          dbt deps
+          dbt docs generate --target prod --static
+          mkdir -p ../site
+          cp target/static_index.html ../site/index.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      actions: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

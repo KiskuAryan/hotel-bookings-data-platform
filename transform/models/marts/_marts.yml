@@ -33,6 +33,7 @@ models:
                 to: ref('dim_hotel')
                 field: hotel_key
       - name: arrival_date
+        description: '{{ doc("col_arrival_date") }}'
         data_tests:
           - not_null
           - relationships:
@@ -42,6 +43,7 @@ models:
       - name: booking_date
         description: arrival_date minus lead_time_days.
       - name: adr_eur
+        description: '{{ doc("col_adr_eur") }}'
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
@@ -65,6 +67,82 @@ models:
         description: True for one row per duplicate group. Filter on it for distinct counts.
       - name: is_zero_value_stay
         description: Not canceled, 0 nights and ADR 0 (likely day-use or complimentary).
+      - name: lead_time_days
+        description: '{{ doc("col_lead_time_days") }}'
+      - name: reservation_status_date
+        description: '{{ doc("col_reservation_status_date") }}'
+      - name: weekend_nights
+        description: '{{ doc("col_weekend_nights") }}'
+      - name: week_nights
+        description: '{{ doc("col_week_nights") }}'
+      - name: total_nights
+        description: '{{ doc("col_total_nights") }}'
+      - name: adults
+        description: '{{ doc("col_adults") }}'
+      - name: children
+        description: '{{ doc("col_children") }}'
+      - name: babies
+        description: '{{ doc("col_babies") }}'
+      - name: total_guests
+        description: '{{ doc("col_total_guests") }}'
+      - name: hotel_name
+        description: '{{ doc("col_hotel_name") }}'
+      - name: meal_plan
+        description: '{{ doc("col_meal_plan") }}'
+      - name: country_code
+        description: '{{ doc("col_country_code") }}'
+      - name: market_segment
+        description: '{{ doc("col_market_segment") }}'
+      - name: distribution_channel
+        description: '{{ doc("col_distribution_channel") }}'
+      - name: customer_type
+        description: '{{ doc("col_customer_type") }}'
+      - name: deposit_type
+        description: '{{ doc("col_deposit_type") }}'
+      - name: reserved_room_type
+        description: '{{ doc("col_reserved_room_type") }}'
+      - name: assigned_room_type
+        description: '{{ doc("col_assigned_room_type") }}'
+      - name: agent_id
+        description: '{{ doc("col_agent_id") }}'
+      - name: company_id
+        description: '{{ doc("col_company_id") }}'
+      - name: is_canceled
+        description: '{{ doc("col_is_canceled") }}'
+      - name: reservation_status
+        description: '{{ doc("col_reservation_status") }}'
+      - name: room_revenue_usd
+        description: '{{ doc("col_room_revenue_usd") }}'
+      - name: eur_to_thb
+        description: '{{ doc("col_eur_to_thb") }}'
+      - name: eur_to_usd
+        description: '{{ doc("col_eur_to_usd") }}'
+      - name: is_repeated_guest
+        description: '{{ doc("col_is_repeated_guest") }}'
+      - name: is_company_booking
+        description: '{{ doc("col_is_company_booking") }}'
+      - name: is_room_changed
+        description: '{{ doc("col_is_room_changed") }}'
+      - name: duplicate_rank
+        description: '{{ doc("col_duplicate_rank") }}'
+      - name: previous_cancellations
+        description: '{{ doc("col_previous_cancellations") }}'
+      - name: previous_bookings_not_canceled
+        description: '{{ doc("col_previous_bookings_not_canceled") }}'
+      - name: booking_changes
+        description: '{{ doc("col_booking_changes") }}'
+      - name: days_in_waiting_list
+        description: '{{ doc("col_days_in_waiting_list") }}'
+      - name: required_car_parking_spaces
+        description: '{{ doc("col_required_car_parking_spaces") }}'
+      - name: total_special_requests
+        description: '{{ doc("col_total_special_requests") }}'
+      - name: _source_file
+        description: '{{ doc("col__source_file") }}'
+      - name: _source_file_row_number
+        description: '{{ doc("col__source_file_row_number") }}'
+      - name: _loaded_at
+        description: '{{ doc("col__loaded_at") }}'
 
   - name: dim_hotel
     description: One row per hotel.
@@ -73,7 +151,12 @@ models:
         description: Primary key.
         data_tests: [unique, not_null]
       - name: hotel_name
+        description: '{{ doc("col_hotel_name") }}'
         data_tests: [unique, not_null]
+      - name: hotel_type
+        description: '{{ doc("col_hotel_type") }}'
+      - name: country
+        description: '{{ doc("col_country") }}'
 
   - name: dim_date
     description: Calendar from var calendar_start to calendar_end.
@@ -81,6 +164,24 @@ models:
       - name: date_day
         description: Primary key.
         data_tests: [unique, not_null]
+      - name: year
+        description: '{{ doc("col_year") }}'
+      - name: quarter
+        description: '{{ doc("col_quarter") }}'
+      - name: month
+        description: '{{ doc("col_month") }}'
+      - name: month_name_short
+        description: '{{ doc("col_month_name_short") }}'
+      - name: month_start
+        description: '{{ doc("col_month_start") }}'
+      - name: week_of_year
+        description: '{{ doc("col_week_of_year") }}'
+      - name: day_of_week_iso
+        description: '{{ doc("col_day_of_week_iso") }}'
+      - name: day_name_short
+        description: '{{ doc("col_day_name_short") }}'
+      - name: is_weekend
+        description: '{{ doc("col_is_weekend") }}'
 
   - name: agg_daily_hotel_performance
     description: >
@@ -96,11 +197,40 @@ models:
             expression: "bookings_distinct <= bookings_all and bookings_canceled <= bookings_all"
     columns:
       - name: cancellation_rate
+        description: '{{ doc("col_cancellation_rate") }}'
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
                 max_value: 1
+      - name: arrival_date
+        description: '{{ doc("col_arrival_date") }}'
+      - name: hotel_key
+        description: '{{ doc("col_hotel_key") }}'
+      - name: hotel_name
+        description: '{{ doc("col_hotel_name") }}'
+      - name: bookings_all
+        description: '{{ doc("col_bookings_all") }}'
+      - name: bookings_distinct
+        description: '{{ doc("col_bookings_distinct") }}'
+      - name: bookings_canceled
+        description: '{{ doc("col_bookings_canceled") }}'
+      - name: room_nights_sold
+        description: '{{ doc("col_room_nights_sold") }}'
+      - name: guests_arrived
+        description: '{{ doc("col_guests_arrived") }}'
+      - name: room_revenue_eur
+        description: '{{ doc("col_room_revenue_eur_agg") }}'
+      - name: room_revenue_thb
+        description: '{{ doc("col_room_revenue_thb_agg") }}'
+      - name: room_revenue_usd
+        description: '{{ doc("col_room_revenue_usd_agg") }}'
+      - name: adr_eur
+        description: '{{ doc("col_adr_eur_agg") }}'
+      - name: adr_thb
+        description: '{{ doc("col_adr_thb") }}'
+      - name: used_carried_forward_fx_rate
+        description: '{{ doc("col_used_carried_forward_fx_rate") }}'
 
   - name: agg_monthly_cancellations
     description: Cancellation and no-show rates by arrival month, hotel, market segment and deposit type.
@@ -110,8 +240,25 @@ models:
             combination_of_columns: [arrival_month, hotel_name, market_segment, deposit_type]
     columns:
       - name: cancellation_rate
+        description: '{{ doc("col_cancellation_rate") }}'
         data_tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
                 max_value: 1
+      - name: arrival_month
+        description: '{{ doc("col_arrival_month") }}'
+      - name: hotel_name
+        description: '{{ doc("col_hotel_name") }}'
+      - name: market_segment
+        description: '{{ doc("col_market_segment") }}'
+      - name: deposit_type
+        description: '{{ doc("col_deposit_type") }}'
+      - name: bookings
+        description: '{{ doc("col_bookings") }}'
+      - name: canceled
+        description: '{{ doc("col_canceled") }}'
+      - name: no_shows
+        description: '{{ doc("col_no_shows") }}'
+      - name: avg_lead_time_days
+        description: '{{ doc("col_avg_lead_time_days") }}'

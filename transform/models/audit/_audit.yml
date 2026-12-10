@@ -5,10 +5,36 @@ models:
     description: Rows held back from the marts, with the reason. Review regularly; never silently grows.
     columns:
       - name: booking_line_id
+        description: '{{ doc("col_booking_line_id") }}'
         data_tests: [unique, not_null]
       - name: quarantine_reason
+        description: '{{ doc("col_quarantine_reason") }}'
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: ['negative_adr', 'adr_outlier', 'zero_guests']
+      - name: hotel_name
+        description: '{{ doc("col_hotel_name") }}'
+      - name: arrival_date
+        description: '{{ doc("col_arrival_date") }}'
+      - name: adr_eur
+        description: '{{ doc("col_adr_eur") }}'
+      - name: adults
+        description: '{{ doc("col_adults") }}'
+      - name: children
+        description: '{{ doc("col_children") }}'
+      - name: babies
+        description: '{{ doc("col_babies") }}'
+      - name: total_guests
+        description: '{{ doc("col_total_guests") }}'
+      - name: total_nights
+        description: '{{ doc("col_total_nights") }}'
+      - name: reservation_status
+        description: '{{ doc("col_reservation_status") }}'
+      - name: _source_file
+        description: '{{ doc("col__source_file") }}'
+      - name: _source_file_row_number
+        description: '{{ doc("col__source_file_row_number") }}'
+      - name: _loaded_at
+        description: '{{ doc("col__loaded_at") }}'
