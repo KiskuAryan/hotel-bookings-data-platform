@@ -1,10 +1,15 @@
 # Phase 1: Cloud and Snowflake Setup
 
-Everything here is done once, by hand, in the AWS Console and Snowsight. Each step is
-saved as a file so the setup is reviewable and repeatable.
+Everything here is done once. Each step is saved as a file so the setup is reviewable and
+repeatable. It can be done by clicking through the AWS Console and Snowsight (steps below),
+or from the terminal with the AWS CLI and Snowflake CLI (see [Setup via CLI](#setup-via-cli),
+which is how this project was actually set up).
 
-**Region everywhere:** AWS `ap-southeast-1` (Asia Pacific, Singapore), the same region as
-the Snowflake account, so data transfer is free and fast.
+**Regions:** Snowflake runs in AWS `ap-southeast-1` (Singapore). The S3 bucket is in
+`ap-southeast-2` (Sydney), because the AWS account is a region-bound project created in
+Sydney. Snowflake reads across regions without any change to the setup. The cross-region
+transfer cost for this project's ~20 MB of data is a fraction of a cent. With a free choice,
+put the bucket in the same region as Snowflake.
 
 ## What gets built
 
@@ -25,7 +30,7 @@ AWS                                          Snowflake
 
 ### 0. Prepare
 1. **AWS:** turn on MFA for the root user (IAM → Security credentials). Top right of the
-   Console: set the region to **Asia Pacific (Singapore)** and copy your 12-digit
+   Console: set the region to your bucket's region and copy your 12-digit
    **account ID**.
 2. Fill in the templates with your account ID:
    ```bash
@@ -36,7 +41,7 @@ AWS                                          Snowflake
 ### 1. AWS: S3 bucket
 S3 → Create bucket
 - Name: `hotel-bookings-landing-<your-account-id>`
-- Region: Asia Pacific (Singapore)
+- Region: same as Snowflake if possible (this project: Asia Pacific (Sydney))
 - Keep **Block all public access** ON and default encryption (SSE-S3). Everything else default.
 
 ### 2. AWS: read-only policy
@@ -83,6 +88,43 @@ Run `04_stages_and_verify.sql`. Success looks like:
 - The bookings query returns rows from `Resort Hotel` / `City Hotel`
 - The FX query returns `EUR` and a THB rate of about 37.5
 
+## Setup via CLI
+
+The same steps from the terminal. Requires `aws login` (temporary console credentials, no
+access keys) and a Snowflake CLI connection using key-pair auth (`snow connection add
+--authenticator SNOWFLAKE_JWT --private-key-file ...`).
+
+```bash
+ID=<aws-account-id>; B=hotel-bookings-landing-$ID; R=ap-southeast-2
+python3 infra/render.py --aws-account-id $ID
+
+# Snowflake: roles, warehouses, databases, raw tables
+snow sql -f infra/.rendered/snowflake/01_roles_warehouses_databases.sql
+snow sql -f infra/.rendered/snowflake/02_raw_tables.sql
+
+# AWS: private bucket, read-only policy, role with placeholder trust
+aws s3api create-bucket --bucket $B --region $R --create-bucket-configuration LocationConstraint=$R
+aws s3api put-public-access-block --bucket $B --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws iam create-policy --policy-name snowflake-s3-landing-read \
+  --policy-document file://infra/.rendered/aws/snowflake_s3_read_policy.json
+aws iam create-role --role-name snowflake-s3-landing-role \
+  --assume-role-policy-document file://infra/.rendered/aws/snowflake_trust_policy_placeholder.json
+aws iam attach-role-policy --role-name snowflake-s3-landing-role \
+  --policy-arn arn:aws:iam::$ID:policy/snowflake-s3-landing-read
+
+# Snowflake: integration, then copy its two values into the real trust policy
+snow sql -f infra/.rendered/snowflake/03_storage_integration.sql
+python3 infra/render.py --aws-account-id $ID --iam-user-arn '<arn>' --external-id '<id>'
+aws iam update-assume-role-policy --role-name snowflake-s3-landing-role \
+  --policy-document file://infra/.rendered/aws/snowflake_trust_policy.json
+
+# Test files, then stages + end-to-end check (run as LOADER)
+aws s3 cp landing/ s3://$B/ --recursive --exclude "*" \
+  --include "bookings/arrival_date=2015-07-01/*" --include "fx_rates/*"
+snow sql -f infra/.rendered/snowflake/04_stages_and_verify.sql
+```
+
 ## Troubleshooting
 
 | Symptom | Likely cause |
@@ -92,6 +134,8 @@ Run `04_stages_and_verify.sql`. Success looks like:
 | `LIST` works but returns nothing | File uploaded to the wrong prefix (check `bookings/` vs bucket root) |
 | "Insufficient privileges" running 02 or 04 | 01 not run yet, or worksheet role isn't `LOADER` |
 | "Location not allowed" | Bucket name in the stage URL doesn't match `STORAGE_ALLOWED_LOCATIONS` |
+| S3 `NotSignedUp` on a brand-new AWS account | Account activation isn't finished. See INCIDENTS.md |
+| Snowflake CLI: `JWT token is invalid` | Public key not set on the user. `DESC USER` → `RSA_PUBLIC_KEY_FP` must match the local key's fingerprint |
 
 ## Files
 
