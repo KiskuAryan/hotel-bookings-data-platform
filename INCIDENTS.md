@@ -86,6 +86,23 @@ Each entry: what broke, how it was noticed, root cause, fix, and what would prev
   both succeeded as these users, proving the grants work without any borrowed privileges.
 - **Prevention:** Always test access with the exact session settings the workload will use.
 
+### 2026-12-10 - First scheduled-pipeline run could not get AWS credentials
+- **Symptom:** The first `Daily pipeline` run on GitHub Actions failed at the AWS step:
+  `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity`.
+  Nothing was loaded; the later steps were skipped.
+- **How it was detected:** The workflow run failed (manual `workflow_dispatch` test right after merge).
+- **Root cause:** Not the AWS org restriction from the storage-integration incident. The role's
+  trust policy expected the token subject `repo:KiskuAryan/hotel-bookings-data-platform:ref:refs/heads/main`,
+  but this repo issues GitHub's *immutable* subject format, which embeds owner and repo IDs:
+  `repo:KiskuAryan@143648820/hotel-bookings-data-platform@1490811520:ref:refs/heads/main`.
+  Found with `gh api repos/OWNER/NAME/actions/oidc/customization/sub`.
+- **Fix:** The trust policy now accepts both subject formats (still `main` only).
+  `infra/render.py --github-sub-prefix` fills in the repo's actual prefix. The re-run passed:
+  2017-07-03 loaded (174 rows), prod `dbt build` 78/78, freshness OK.
+- **Prevention:** Before writing an OIDC trust policy, read the repo's real subject format
+  instead of assuming the documented default. The immutable format is also safer: a
+  deleted-and-recreated repo with the same name can't reuse the role.
+
 ## Template
 
 ### YYYY-MM-DD - Short title
