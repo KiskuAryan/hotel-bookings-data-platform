@@ -24,3 +24,8 @@ logs/
 # Filled-in infra templates (account-specific values)
 infra/.rendered/
 .user.yml
+
+# Local screen recordings (the demo video is attached to a GitHub release instead)
+Screen Recording/
+*.mov
+*.mp4

@@ -66,4 +66,3 @@ Airflow, Kafka, Spark, Kubernetes, big Terraform setups. Small scope, done prope
 - Understand every file before moving to the next phase.
 - Commit as you go.
 - Log real problems in `INCIDENTS.md` as they happen.
-- Screenshot / record a demo before the 30-day Snowflake trial ends.
