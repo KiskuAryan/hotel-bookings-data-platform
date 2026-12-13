@@ -1,0 +1,123 @@
+version: 2
+
+# Dashboard tables (rpt_*). They live in MARTS, so REPORTER can read them, and they are
+# exported to Google Sheets for the Looker Studio dashboard by reporting/export_to_sheets.py.
+# Contract: additive measures only (counts and sums); ratios are computed in the dashboard.
+# See docs/dashboard.md.
+
+models:
+  - name: rpt_daily_hotel_kpis
+    description: >
+      Dashboard table: daily KPIs per hotel by arrival date, with calendar attributes.
+      Additive measures only; the dashboard computes rates as SUM(x) / SUM(y).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [arrival_date, hotel_name]
+      - dbt_utils.expression_is_true:
+          name: rpt_daily_hotel_kpis_counts_consistent
+          arguments:
+            expression: "bookings_canceled <= bookings and no_shows <= bookings_canceled and bookings_distinct <= bookings"
+    columns:
+      - name: arrival_date
+        description: '{{ doc("col_arrival_date") }}'
+        data_tests: [not_null]
+      - name: year
+        description: '{{ doc("col_year") }}'
+      - name: month_start
+        description: '{{ doc("col_month_start") }}'
+      - name: week_start
+        description: Monday of the arrival date's week.
+      - name: day_name_short
+        description: '{{ doc("col_day_name_short") }}'
+      - name: is_weekend
+        description: '{{ doc("col_is_weekend") }}'
+      - name: hotel_name
+        description: '{{ doc("col_hotel_name") }}'
+        data_tests: [not_null]
+      - name: hotel_type
+        description: '{{ doc("col_hotel_type") }}'
+      - name: bookings
+        description: '{{ doc("col_bookings_all") }}'
+      - name: bookings_distinct
+        description: '{{ doc("col_bookings_distinct") }}'
+      - name: bookings_canceled
+        description: '{{ doc("col_bookings_canceled") }}'
+      - name: no_shows
+        description: '{{ doc("col_no_shows") }}'
+      - name: room_nights_sold
+        description: '{{ doc("col_room_nights_sold") }}'
+      - name: guests_arrived
+        description: '{{ doc("col_guests_arrived") }}'
+      - name: room_revenue_eur
+        description: '{{ doc("col_room_revenue_eur_agg") }}'
+      - name: room_revenue_thb
+        description: '{{ doc("col_room_revenue_thb_agg") }}'
+      - name: room_revenue_usd
+        description: '{{ doc("col_room_revenue_usd_agg") }}'
+      - name: lead_time_days_sum
+        description: '{{ doc("col_lead_time_days_sum") }}'
+
+  - name: rpt_daily_segment_mix
+    description: >
+      Dashboard table: bookings, cancellations and revenue by arrival date, hotel, market
+      segment, distribution channel and customer type.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              [arrival_date, hotel_name, market_segment, distribution_channel, customer_type]
+    columns:
+      - name: arrival_date
+        description: '{{ doc("col_arrival_date") }}'
+        data_tests: [not_null]
+      - name: month_start
+        description: '{{ doc("col_month_start") }}'
+      - name: hotel_name
+        description: '{{ doc("col_hotel_name") }}'
+      - name: market_segment
+        description: '{{ doc("col_market_segment") }}'
+      - name: distribution_channel
+        description: '{{ doc("col_distribution_channel") }}'
+      - name: customer_type
+        description: '{{ doc("col_customer_type") }}'
+      - name: bookings
+        description: '{{ doc("col_bookings") }}'
+      - name: bookings_canceled
+        description: '{{ doc("col_bookings_canceled") }}'
+      - name: no_shows
+        description: '{{ doc("col_no_shows") }}'
+      - name: room_nights_sold
+        description: '{{ doc("col_room_nights_sold") }}'
+      - name: room_revenue_thb
+        description: '{{ doc("col_room_revenue_thb_agg") }}'
+      - name: room_revenue_usd
+        description: '{{ doc("col_room_revenue_usd_agg") }}'
+      - name: lead_time_days_sum
+        description: '{{ doc("col_lead_time_days_sum") }}'
+
+  - name: rpt_monthly_source_markets
+    description: Dashboard table, bookings and revenue by arrival month, hotel and guest country.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start, hotel_name, country_code]
+    columns:
+      - name: month_start
+        description: '{{ doc("col_month_start") }}'
+        data_tests: [not_null]
+      - name: hotel_name
+        description: '{{ doc("col_hotel_name") }}'
+      - name: country_code
+        description: "{{ doc('col_country_code') }} 'UNKNOWN' when the source has none."
+        data_tests: [not_null]
+      - name: bookings
+        description: '{{ doc("col_bookings") }}'
+      - name: bookings_canceled
+        description: '{{ doc("col_bookings_canceled") }}'
+      - name: room_nights_sold
+        description: '{{ doc("col_room_nights_sold") }}'
+      - name: room_revenue_thb
+        description: '{{ doc("col_room_revenue_thb_agg") }}'
+      - name: room_revenue_usd
+        description: '{{ doc("col_room_revenue_usd_agg") }}'

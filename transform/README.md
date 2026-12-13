@@ -31,7 +31,7 @@ set -a; source .env; set +a; cd transform
 ```
 
 ```bash
-../.venv/bin/dbt build --target prod      # prod: models + 68 tests, in dependency order
+../.venv/bin/dbt build --target prod      # prod: models + 78 tests, in dependency order
 ```
 
 ```bash

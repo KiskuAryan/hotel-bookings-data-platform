@@ -144,9 +144,13 @@ On a regular AWS account, skip this and use the storage integration (`04_stages_
 | Snowflake users `LOADER_SVC`, `DBT_SVC` (one role each, key-pair) | `snowflake/05_service_users.sql`, `create_service_user_keys.sh` | GitHub Actions |
 | AWS OIDC provider `token.actions.githubusercontent.com` | `aws iam create-open-id-connect-provider` | GitHub Actions |
 | AWS role `github-actions-landing-writer` (upload to `bookings/`, `fx_rates/` only; `main` branch only) | `aws/github_actions_*.json` | Daily workflow |
+| Snowflake user `REPORTER_SVC` (role `REPORTER`, read-only on `MARTS`) | `snowflake/07_reporter_service_user.sql` | Daily workflow, `report` job |
+| Google service account `sheets-writer` via Workload Identity (`main` only) | [gcp/README.md](gcp/README.md) | Daily workflow, `report` job |
 
 GitHub repository settings: secrets `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_LOADER_PRIVATE_KEY`,
-`SNOWFLAKE_DBT_PRIVATE_KEY`; variables `LANDING_BUCKET`, `AWS_REGION`, `AWS_ROLE_ARN`.
+`SNOWFLAKE_DBT_PRIVATE_KEY`, `SNOWFLAKE_REPORTER_PRIVATE_KEY`, `GEMINI_API_KEY`
+(`SUMMARY_WEBHOOK_URL` optional); variables `LANDING_BUCKET`, `AWS_REGION`, `AWS_ROLE_ARN`,
+`GOOGLE_SHEET_ID`, `GCP_SERVICE_ACCOUNT`, `GCP_WORKLOAD_IDENTITY_PROVIDER` (`GEMINI_MODEL` optional).
 
 To rotate a service user's key: delete its files in `~/.snowflake/keys/`, re-run
 `create_service_user_keys.sh <USER>`, then update the matching GitHub secret.
