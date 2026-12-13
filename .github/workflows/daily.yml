@@ -1,11 +1,16 @@
 # Daily production run: load the next arrival day into RAW, rebuild and test the marts,
-# then check source freshness. A failed step fails the run, and GitHub emails the repo
-# owner about failed scheduled runs.
+# check source freshness, then (job `report`) write the Gemini daily summary and refresh
+# the Google Sheet behind the Looker Studio dashboard. A failed step fails the run, and
+# GitHub emails the repo owner about failed scheduled runs.
 #
 # Credentials, all short-lived or single-purpose:
 #   AWS        OIDC -> role github-actions-landing-writer (upload to bookings/ and fx_rates/ only;
 #              only this repo's main branch can assume it). No AWS keys stored in GitHub.
-#   Snowflake  LOADER_SVC (role LOADER) for the load, DBT_SVC (role TRANSFORMER) for dbt.
+#   Snowflake  LOADER_SVC (role LOADER) for the load, DBT_SVC (role TRANSFORMER) for dbt,
+#              REPORTER_SVC (role REPORTER, read-only on MARTS) for the report job.
+#   Google     OIDC -> Workload Identity Federation -> service account that can only edit the
+#              Sheets shared with it. No Google key file stored in GitHub.
+#   Gemini     GEMINI_API_KEY secret (optional: without it the summary uses a template).
 name: Daily pipeline
 
 on:
@@ -103,3 +108,60 @@ jobs:
         run: |
           export SNOWFLAKE_PRIVATE_KEY_PATH="$RUNNER_TEMP/dbt_svc.p8"
           dbt source freshness --target prod
+
+  # Reporting runs only after the marts are rebuilt and tested. Read-only: REPORTER_SVC
+  # (role REPORTER) can read ANALYTICS.MARTS and nothing else. A failure here never
+  # touches the data, and the load job above has already succeeded.
+  report:
+    needs: load-and-transform
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write   # OIDC token for Google Workload Identity Federation
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: REPORTER_SVC
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}   # empty = the default in daily_summary.py
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Write Snowflake key
+        env:
+          REPORTER_KEY: ${{ secrets.SNOWFLAKE_REPORTER_PRIVATE_KEY }}
+        run: |
+          key_path="$RUNNER_TEMP/reporter_svc.p8"
+          printf '%s\n' "$REPORTER_KEY" > "$key_path"
+          chmod 600 "$key_path"
+          echo "SNOWFLAKE_PRIVATE_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      # Falls back to a template note (and still succeeds) if Gemini is not configured,
+      # down, or its draft fails the number check. Shown on the run's summary page.
+      - name: Daily summary (Gemini)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUMMARY_WEBHOOK_URL: ${{ secrets.SUMMARY_WEBHOOK_URL }}   # optional: Google Chat / Slack
+        run: python reporting/daily_summary.py --output "$RUNNER_TEMP/summary.json"
+
+      - name: Google credentials (OIDC, no key file)
+        if: vars.GOOGLE_SHEET_ID != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Export dashboard tables to Google Sheets
+        if: vars.GOOGLE_SHEET_ID != ''
+        env:
+          GOOGLE_SHEET_ID: ${{ vars.GOOGLE_SHEET_ID }}
+        run: python reporting/export_to_sheets.py --summary "$RUNNER_TEMP/summary.json"

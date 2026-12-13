@@ -176,6 +176,10 @@ True for Saturday and Sunday.
 Days between booking and arrival date.
 {% enddocs %}
 
+{% docs col_lead_time_days_sum %}
+Sum of lead_time_days over all bookings in the row. Average lead time = SUM(lead_time_days_sum) / SUM(bookings).
+{% enddocs %}
+
 {% docs col_market_segment %}
 Market segment, e.g. Online TA, Offline TA/TO, Direct, Groups, Corporate.
 {% enddocs %}

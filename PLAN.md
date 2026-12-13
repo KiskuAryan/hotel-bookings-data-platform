@@ -55,7 +55,10 @@ Stack: Python, AWS S3 + IAM (free tier), Snowflake (trial), dbt Core, GitHub Act
       scheduled daily replay + build.
 - [x] **Phase 6 - Documentation:** README + diagram, dbt docs on GitHub Pages,
       `RUNBOOK.md`, `INCIDENTS.md`.
-- [ ] *Stretch:* Snowpipe, Terraform for S3/IAM, small Streamlit dashboard.
+- [x] **Phase 7 - AI reporting:** Gemini daily commercial summary with a number check and
+      template fallback; dashboard tables (`rpt_*`) exported daily to Google Sheets for a
+      Looker Studio dashboard; read-only `REPORTER_SVC`; Google access via Workload Identity.
+- [ ] *Stretch:* Snowpipe, Terraform for S3/IAM/GCP.
 
 ## Deliberately not included
 

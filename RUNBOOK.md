@@ -10,7 +10,7 @@ and their root causes, see [INCIDENTS.md](INCIDENTS.md).
 | | |
 |---|---|
 | Schedule | [Daily pipeline](.github/workflows/daily.yml), 01:00 UTC (08:00 Bangkok) |
-| One run does | load the next arrival day → `dbt build --target prod` → `dbt source freshness` |
+| One run does | load the next arrival day → `dbt build --target prod` → `dbt source freshness`; then job `report`: Gemini summary → Sheets export |
 | Normal duration | about 2 minutes |
 | Who gets alerted | GitHub emails the repo owner when a scheduled run fails |
 | Run log | `RAW.OPS.PIPELINE_RUNS` (one row per load attempt: running → success / failed) |
@@ -23,6 +23,8 @@ and their root causes, see [INCIDENTS.md](INCIDENTS.md).
 | `LOADER_SVC` | `LOADER` | write `RAW` only |
 | `DBT_SVC` | `TRANSFORMER` | read `RAW`, build `ANALYTICS` |
 | AWS role `github-actions-landing-writer` | (OIDC, `main` only) | upload to `bookings/`, `fx_rates/` |
+| `REPORTER_SVC` | `REPORTER` | read `ANALYTICS.MARTS` only (report job) |
+| Google SA `sheets-writer` | (Workload Identity, `main` only) | edit the dashboard Sheet shared with it |
 | dashboards / analysts | `REPORTER` | read `ANALYTICS.MARTS` only |
 
 ## Daily check (1 minute)
@@ -93,6 +95,27 @@ investigate them on the same day.
 The newest row in `RAW.BOOKINGS.HOTEL_BOOKINGS` is older than 50 hours (warning at 26h):
 the loader hasn't succeeded for about two runs. Usually a symptom: find the earlier failed
 run and fix that. Expected after the source data ends; see [Shutdown](#shutdown).
+
+### Job "report" failed or the summary says "Template summary"
+
+The data is already loaded and tested when this job runs; nothing here can damage it, and
+re-running the job (or `workflow_dispatch`) is always safe.
+
+- **Summary is a template note** (the step is green): the reason is in brackets at its end.
+  `GEMINI_API_KEY not set` → add the secret. `Gemini request rejected` → key invalid or
+  quota hit, or `GEMINI_MODEL` names a model that no longer exists (check the
+  [models page](https://ai.google.dev/gemini-api/docs/models)). `numbers not in the fact
+  sheet` → Gemini wrote a figure it wasn't given, twice; the check did its job. If it
+  keeps happening, read the rejected numbers in the log and tighten `SYSTEM_PROMPT`.
+- **"Daily summary" step failed**: it couldn't read Snowflake. Check the
+  `SNOWFLAKE_REPORTER_PRIVATE_KEY` secret and that REPORTER still has SELECT on the marts
+  (dbt grants it on every prod build).
+- **"Google credentials" failed**: check `GCP_WORKLOAD_IDENTITY_PROVIDER` /
+  `GCP_SERVICE_ACCOUNT` and that the run was on `main` (the provider only accepts `main`).
+- **"Export" failed with 403 / PERMISSION_DENIED**: the Sheet is no longer shared with the
+  service account as Editor, or the Sheets API is disabled in the GCP project.
+- **Dashboard shows old data** but the job is green: Looker Studio caches; File → Report
+  settings → data freshness, or "Refresh data" in the report menu.
 
 ## Routine tasks
 
