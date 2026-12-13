@@ -4,10 +4,11 @@ A small, production-style data pipeline on **Snowflake + dbt + AWS S3**, using r
 booking data and daily exchange rates to report revenue in THB and USD.
 
 > Status: **complete** (Phases 0–6, see [PLAN.md](PLAN.md)). Runs every day on GitHub Actions.
-> Docs: [RUNBOOK.md](RUNBOOK.md) (operating it) · [INCIDENTS.md](INCIDENTS.md) (what broke and why) ·
-> [data quality findings](docs/data_quality_findings.md) · [dbt docs site](https://kiskuaryan.github.io/hotel-bookings-data-platform/)
-> (live once the repo is public; until then, download it from the latest *dbt docs* workflow run) ·
-> [5-minute demo](docs/DEMO.md)
+>
+> **[▶ Watch the 6-minute demo](https://github.com/KiskuAryan/hotel-bookings-data-platform/releases/download/v1.0/hotel-bookings-demo.mp4)**
+> · [dbt docs site](https://kiskuaryan.github.io/hotel-bookings-data-platform/) (lineage, columns, tests)
+> · [RUNBOOK.md](RUNBOOK.md) (operating it) · [INCIDENTS.md](INCIDENTS.md) (what broke and why)
+> · [data quality findings](docs/data_quality_findings.md)
 
 ## Architecture
 
@@ -87,7 +88,6 @@ exploration/
 docs/
   data_profile.md            # generated profile of the raw data
   data_quality_findings.md   # every issue found, and how/where it is handled
-  DEMO.md                    # 5-minute walkthrough script
 transform/               # dbt project: staging, intermediate, marts, audit (see transform/README.md)
 infra/                   # Snowflake SQL, AWS IAM policies, setup guide (Phase 1)
 ops/monitoring.sql       # pipeline health checks: failures, gaps, reconciliation, volume
